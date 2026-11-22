@@ -205,6 +205,7 @@ export async function listCampaigns(deps: OutreachDeps, jobRef: string) {
   return {
     settings: {
       mode: deps.outreach.mode,
+      preview: Boolean(deps.outreach.preview),
       dailyLimit: deps.outreach.dailyLimit,
       daySeconds: deps.outreach.daySeconds,
       sentLast24h: await sentLast24h(),

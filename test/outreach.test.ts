@@ -206,3 +206,42 @@ describe('outreach campaigns', () => {
   }, 15_000);
 });
 
+
+describe('preview mode', () => {
+  it('delivers nothing, but the email is still marked sent', async () => {
+    const { createOutreachMailer } = await import('../src/email/mailer.js');
+    const mailer = createOutreachMailer(
+      { mode: 'sandbox', preview: true, sandboxHost: 'unreachable.invalid', sandboxPort: 1 },
+      { host: 'unreachable.invalid', port: 1, secure: false, from: 'a@b.c' },
+    );
+    // A real SMTP transport to that host would throw; the preview mailer just resolves.
+    await expect(mailer.send({ to: 'x@example.com', subject: 's', text: 't' })).resolves.toBeUndefined();
+  });
+});
+
+describe('drafting when the AI returns too few steps', () => {
+  it('fills the missing follow-ups from the template instead of leaving them empty', async () => {
+    const mock = createAi({ models: { agent: 'mock', bulk: 'mock', safety: 'mock' } });
+    // An AI that only writes the first email, even though 3 steps were asked for.
+    const ai = { ...mock, structured: async () => ({ data: { steps: [{ subject: 'Hello', body: 'First email text' }] } }) } as unknown as typeof mock;
+    const events = createMemoryEvents();
+    const outreach = { mode: 'sandbox' as const, dailyLimit: 50, daySeconds: 86_400 };
+    const queue = createInlineQueue(() => buildProcessors({ ai, events, queue: () => queue, outreachMailer: createMemoryMailer(), outreach }));
+    const app = createApp({ corsOrigins: ['http://localhost:5173'], ai, events, queue, outreach });
+    const agent = request.agent(app);
+    await ensureRecruiter(RECRUITER, 'create-if-missing');
+    await agent.post('/auth/login').send(RECRUITER).expect(200);
+    const job = (await agent.post('/jobs').send(JOB).expect(201)).body.job;
+    await CandidateModel.insertMany([{ jobId: job.id, source: 'csv', name: 'Ana Accepted', email: 'ana@example.com', status: 'accepted', profileText: '5 years of React' }]);
+    await agent.post(`/jobs/${job.id}/campaigns`).send({ sequence: 'sequence' }).expect(201);
+    await queue.idle();
+
+    const messages = await OutreachMessageModel.find({}).sort({ step: 1 }).lean();
+    expect(messages).toHaveLength(3);
+    expect(messages[0]!.subject).toBe('Hello'); // the AI's own text is kept
+    for (const m of messages) {
+      expect(m.subject.trim()).not.toBe('');
+      expect(m.body.trim()).not.toBe('');
+    }
+  });
+});

@@ -33,6 +33,8 @@ import { updateTask } from '../tasks/service.js';
 
 export interface OutreachSettings {
   mode: 'sandbox' | 'live';
+  /** Sandbox only: nothing is delivered; the app shows the emails (hosted demos). */
+  preview?: boolean;
   dailyLimit: number;
   daySeconds: number;
   /** Where people open the app (for the unsubscribe link), e.g. http://localhost:8080. */

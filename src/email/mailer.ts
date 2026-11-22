@@ -59,6 +59,11 @@ export function createMemoryMailer(): Mailer & { sent: EmailMessage[] } {
   };
 }
 
+/** Preview mode: accepts every message and delivers it nowhere (the Emails tab shows it). */
+export function createPreviewMailer(): Mailer {
+  return { async send() {} };
+}
+
 /** Escapes text for safe use inside HTML emails. */
 export function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -70,9 +75,11 @@ export function escapeHtml(text: string): string {
  * Live: the real SMTP settings.
  */
 export function createOutreachMailer(
-  outreach: { mode: 'sandbox' | 'live'; sandboxHost: string; sandboxPort: number },
+  outreach: { mode: 'sandbox' | 'live'; preview?: boolean; sandboxHost: string; sandboxPort: number },
   smtp: SmtpSettings,
 ): Mailer {
+  // Preview: nothing is delivered anywhere; the app itself shows the email as sent.
+  if (outreach.mode === 'sandbox' && outreach.preview) return createPreviewMailer();
   return outreach.mode === 'live'
     ? createMailer(smtp)
     : createMailer({ host: outreach.sandboxHost, port: outreach.sandboxPort, secure: false, from: smtp.from });

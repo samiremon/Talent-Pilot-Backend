@@ -86,6 +86,9 @@ const envSchema = z.object({
   // inbox (http://localhost:8025): no real candidate gets mail. "live" = real sending with
   // the SMTP_* settings above. Switch only when you really mean to email candidates.
   OUTREACH_MODE: z.enum(['sandbox', 'live']).default('sandbox'),
+  // Preview (only in sandbox mode): send NOTHING anywhere. Emails are marked sent and can be
+  // read in the app's Emails tab. For hosted demos where there is no Mailpit.
+  OUTREACH_PREVIEW: z.preprocess((v) => (v === '' ? undefined : v), z.enum(['true', 'false']).default('false')).transform((v) => v === 'true'),
   OUTREACH_SANDBOX_SMTP_HOST: z.preprocess((v) => (v === '' ? undefined : v), z.string().trim().min(1).default('localhost')),
   OUTREACH_SANDBOX_SMTP_PORT: z.preprocess((v) => (v === '' ? undefined : v), z.coerce.number().int().min(1).max(65535).default(1025)),
   // At most this many outreach emails in any 24 hours (all jobs together).
@@ -140,7 +143,7 @@ export type Config = {
   /** AI settings. `apiKey` undefined = mock mode. */
   ai: { apiKey?: string; models: { agent: string; bulk: string; safety: string } };
   /** Outreach emails: where they go, how many a day, how long a "day" is. */
-  outreach: { mode: 'sandbox' | 'live'; sandboxHost: string; sandboxPort: number; dailyLimit: number; daySeconds: number; appUrl: string };
+  outreach: { mode: 'sandbox' | 'live'; preview: boolean; sandboxHost: string; sandboxPort: number; dailyLimit: number; daySeconds: number; appUrl: string };
   /** Candidate replies: auto-send the drafted answers? (default no) */
   replies: { autoSend: boolean; appUrl: string };
   /** Web search for candidates. `serperKey` undefined = sample mode. */
@@ -209,6 +212,7 @@ export function parseConfig(env: NodeJS.ProcessEnv): Config {
     replies: { autoSend: e.REPLY_AUTO_SEND, appUrl: e.APP_URL.replace(/\/$/, '') },
     outreach: {
       mode: e.OUTREACH_MODE,
+      preview: e.OUTREACH_MODE === 'sandbox' && e.OUTREACH_PREVIEW,
       sandboxHost: e.OUTREACH_SANDBOX_SMTP_HOST,
       sandboxPort: e.OUTREACH_SANDBOX_SMTP_PORT,
       dailyLimit: e.OUTREACH_DAILY_LIMIT,

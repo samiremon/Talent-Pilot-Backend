@@ -1,0 +1,22 @@
+# Render Blueprint: one web service for the API (Docker). No separate worker and no Redis:
+# with REDIS_URL unset, background tasks run inside the API process (free-plan friendly).
+# Secrets marked sync:false are typed in the Render dashboard, never committed.
+services:
+  - type: web
+    name: talentpilot-api
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - { key: NODE_ENV, value: production }
+      - { key: TRUST_PROXY, value: "2" }          # Vercel + Render's proxy sit in front
+      - { key: APP_URL, sync: false }             # https://<your-app>.vercel.app
+      - { key: CORS_ORIGINS, sync: false }        # same Vercel URL
+      - { key: MONGODB_URI, sync: false }         # Atlas connection string
+      - { key: SEED_RECRUITER_EMAIL, sync: false }
+      - { key: SEED_RECRUITER_PASSWORD, sync: false }
+      - { key: GROQ_API_KEY, sync: false }
+      - { key: DEMO_LOGIN_ENABLED, value: "true" }  # "Use demo account" button for viewers
+      - { key: ALLOW_SIGNUP, value: "false" }       # sign-up emails would need real SMTP
+      - { key: OUTREACH_MODE, value: sandbox }
+      - { key: OUTREACH_PREVIEW, value: "true" }    # no Mailpit on Render: emails are shown in the app only

@@ -212,7 +212,7 @@ async function postDraftsReady(userId: string, job: { _id: Types.ObjectId; title
   const lines = [`The drafts for ${code} are ready: ${people} candidate${people === 1 ? '' : 's'}, ${steps}.`];
   if (preview) lines.push(`Here's the first one, to **${name ?? preview.to}** (${preview.to}):\n\n**Subject:** ${preview.subject}\n\n${preview.body}`);
   if (empty) lines.push(`${empty} draft${empty === 1 ? '' : 's'} couldn't be written by the AI: please write ${empty === 1 ? 'it' : 'them'} in the Emails tab before approving.`);
-  lines.push(`You can read and edit every draft in the job's **Emails** tab.${campaign.mode === 'sandbox' ? ' Sandbox mode: emails go to the test inbox (Mailpit), not to real candidates.' : ''} Nothing is sent until you approve.`);
+  lines.push(`You can read and edit every draft in the job's **Emails** tab.${campaign.mode === 'sandbox' ? ' Sandbox mode: emails go to the test inbox, not to real candidates.' : ''} Nothing is sent until you approve.`);
 
   const card = await proposeAction(userId, 'approve_campaign', {
     jobId: String(job._id),

@@ -116,10 +116,15 @@ export function draftOutreachProcessor({ ai, events }: { ai: Ai; events: TaskEve
               target: { jobId },
               userId: userId ?? null,
             });
+            // The AI sometimes returns fewer steps than asked, or a blank one. Those steps used to
+            // stay empty (and approval then refused them). Fill them from the plain template
+            // instead, so every step always has text the recruiter can read and edit.
+            const fallback = mockDraft(job, candidate.name, recruiter, ordered.length);
             for (const [i, m] of ordered.entries()) {
               const step = data.steps[i];
-              if (!step) continue;
-              await OutreachMessageModel.updateOne({ _id: m._id }, { $set: { subject: step.subject.trim().slice(0, 300), body: step.body.trim().slice(0, 5000), error: null } });
+              const usable = step && step.subject.trim() && step.body.trim();
+              const text = usable ? step : fallback[i]!;
+              await OutreachMessageModel.updateOne({ _id: m._id }, { $set: { subject: text.subject.trim().slice(0, 300), body: text.body.trim().slice(0, 5000), error: null } });
             }
           } catch (err) {
             // A broken answer for ONE person: leave their drafts empty to write by hand, go on.

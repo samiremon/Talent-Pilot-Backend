@@ -99,7 +99,7 @@ export function chatRouter(ai: Ai, deps: SourcingDeps): Router {
             : card.type === 'approve_campaign'
               ? (() => {
                   const r = card.result as { emails?: number; mode?: string } | null;
-                  return `Done: approved ${r?.emails ?? 0} email(s). Sending runs in the background${r?.mode === 'sandbox' ? ', into the sandbox inbox (Mailpit, http://localhost:8025): no real candidate gets mail' : ''}. Follow-ups go out on their day and stop if someone replies.`;
+                  return `Done: approved ${r?.emails ?? 0} email(s). Sending runs in the background${r?.mode === 'sandbox' ? ', into the sandbox inbox: no real candidate gets mail' : ''}. Follow-ups go out on their day and stop if someone replies.`;
                 })()
             : card.type === 'change_status'
               ? (() => {
